@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Simfoni Al-Hikam</string>
+    <string name="madrasah_full_title">Madrasah Diniyah Al-Hikam Salafiyah</string>
+    <string name="madrasah_tagline">Sistem Informasi Terpadu</string>
+    <string name="madrasah_auth_subtitle">Kurikulum Kitab Kuning • Muhafadzoh • Presensi • Syahriyah</string>
+    <string name="auth_modules_heading">Layanan Terpadu Pesantren</string>
+    <string name="action_sign_in_google">Masuk dengan Google</string>
+    <string name="action_sign_out">Keluar Akun</string>
+    <string name="nav_beranda">Beranda</string>
+    <string name="nav_akademik">Akademik</string>
+    <string name="nav_muhafadzoh">Muhafadzoh</string>
+    <string name="nav_syahriyah">Syahriyah</string>
+    <string name="cd_madrasah_banner">Ilustrasi halaman Madrasah Diniyah Al-Hikam Salafiyah</string>
+    <string name="cd_kitab_banner">Ilustrasi kitab kuning di atas rehal kayu</string>
+    <string name="cd_profile_menu">Buka profil dan manajemen data induk</string>
+    <string name="cd_role_selector">Pilih peran akses pengguna</string>
+    <string name="cd_close_dialog">Tutup dialog</string>
+</resources>

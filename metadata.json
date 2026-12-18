@@ -1,0 +1,6 @@
+{
+  "name": "Simfoni Al-Hikam",
+  "description": "Sistem informasi terpadu Madrasah Diniyah Al-Hikam Salafiyah untuk presensi, muhafadzoh, kurikulum kitab kuning, dan administrasi syahriyah.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

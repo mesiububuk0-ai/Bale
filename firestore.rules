@@ -1,0 +1,345 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        ('email_verified' in request.auth.token) &&
+        request.auth.token.email_verified == true &&
+        ('email' in request.auth.token) &&
+        request.auth.token.email == 'santri.kelak10@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMarhalah(val) {
+      return val in ['ULA', 'WUSTHO', 'ULYA'];
+    }
+
+    // Validation Helpers (Anti-Update-Gap)
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.madrasahName is string && data.madrasahName.size() >= 1 && data.madrasahName.size() <= 100 &&
+             data.seeded is bool;
+    }
+
+    function isValidSantri(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.nis is string && data.nis.size() >= 3 && data.nis.size() <= 30 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             isValidMarhalah(data.marhalah) &&
+             data.kelas is string && data.kelas.size() >= 1 && data.kelas.size() <= 40 &&
+             data.waliName is string && data.waliName.size() >= 2 && data.waliName.size() <= 80 &&
+             (!('waliPhone' in data) || (data.waliPhone is string && data.waliPhone.size() <= 30));
+    }
+
+    function isValidKitab(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.fan is string && data.fan.size() >= 2 && data.fan.size() <= 50 &&
+             isValidMarhalah(data.marhalah) &&
+             data.semester is string && data.semester.size() >= 1 && data.semester.size() <= 40 &&
+             data.ustadzName is string && data.ustadzName.size() >= 2 && data.ustadzName.size() <= 80 &&
+             data.scheduleDay is string && data.scheduleDay.size() >= 2 && data.scheduleDay.size() <= 30 &&
+             data.scheduleTime is string && data.scheduleTime.size() >= 2 && data.scheduleTime.size() <= 30 &&
+             data.targetBab is string && data.targetBab.size() >= 1 && data.targetBab.size() <= 100 &&
+             data.completedBab is int && data.completedBab >= 0 && data.completedBab <= 500 &&
+             data.totalBab is int && data.totalBab >= 1 && data.totalBab <= 500 &&
+             data.completedBab <= data.totalBab;
+    }
+
+    function isValidPresensi(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.santriId is string && data.santriId.size() >= 1 && data.santriId.size() <= 128 &&
+             data.santriName is string && data.santriName.size() >= 2 && data.santriName.size() <= 80 &&
+             isValidMarhalah(data.marhalah) &&
+             data.kitabTitle is string && data.kitabTitle.size() >= 2 && data.kitabTitle.size() <= 100 &&
+             data.dateKey is string && data.dateKey.size() >= 4 && data.dateKey.size() <= 30 &&
+             data.sessionLabel is string && data.sessionLabel.size() >= 2 && data.sessionLabel.size() <= 60 &&
+             data.status in ['HADIR', 'SAKIT', 'IZIN', 'ALPA'] &&
+             data.ustadzName is string && data.ustadzName.size() >= 2 && data.ustadzName.size() <= 80 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+             data.notifiedWali is bool;
+    }
+
+    function isValidMuhafadzoh(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.santriId is string && data.santriId.size() >= 1 && data.santriId.size() <= 128 &&
+             data.santriName is string && data.santriName.size() >= 2 && data.santriName.size() <= 80 &&
+             isValidMarhalah(data.marhalah) &&
+             data.kitabNadhom is string && data.kitabNadhom.size() >= 2 && data.kitabNadhom.size() <= 100 &&
+             data.baitStart is int && data.baitStart >= 1 && data.baitStart <= 2000 &&
+             data.baitEnd is int && data.baitEnd >= data.baitStart && data.baitEnd <= 2000 &&
+             data.totalTargetBaits is int && data.totalTargetBaits >= 1 && data.totalTargetBaits <= 2000 &&
+             data.fluency in ['MUMTAZ', 'JAYYID', 'MAQBUL', 'MARDUD'] &&
+             data.ustadzName is string && data.ustadzName.size() >= 2 && data.ustadzName.size() <= 80 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             data.dateKey is string && data.dateKey.size() >= 4 && data.dateKey.size() <= 30;
+    }
+
+    function isValidSyahriyah(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.santriId is string && data.santriId.size() >= 1 && data.santriId.size() <= 128 &&
+             data.santriName is string && data.santriName.size() >= 2 && data.santriName.size() <= 80 &&
+             isValidMarhalah(data.marhalah) &&
+             data.billingMonth is string && data.billingMonth.size() >= 3 && data.billingMonth.size() <= 40 &&
+             data.amountIdr is int && data.amountIdr >= 1000 && data.amountIdr <= 100000000 &&
+             data.dueDate is string && data.dueDate.size() >= 4 && data.dueDate.size() <= 30 &&
+             data.status in ['BELUM_BAYAR', 'MENUNGGU_VERIFIKASI', 'LUNAS'] &&
+             (!('paymentMethod' in data) || data.paymentMethod in ['QRIS', 'VIRTUAL_ACCOUNT', 'TUNAI']) &&
+             (!('receiptNumber' in data) || (data.receiptNumber is string && data.receiptNumber.size() <= 60)) &&
+             (!('paidAtLabel' in data) || (data.paidAtLabel is string && data.paidAtLabel.size() <= 40));
+    }
+
+    function isValidPengumuman(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+             data.body is string && data.body.size() >= 3 && data.body.size() <= 1000 &&
+             data.category in ['AKADEMIK', 'KEUANGAN', 'KEGIATAN'] &&
+             data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80 &&
+             data.pinned is bool &&
+             data.dateLabel is string && data.dateLabel.size() >= 3 && data.dateLabel.size() <= 40;
+    }
+
+    function isValidEvaluasi(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.santriId is string && data.santriId.size() >= 1 && data.santriId.size() <= 128 &&
+             data.santriName is string && data.santriName.size() >= 2 && data.santriName.size() <= 80 &&
+             isValidMarhalah(data.marhalah) &&
+             data.semester is string && data.semester.size() >= 2 && data.semester.size() <= 40 &&
+             data.nilaiAkhlak is int && data.nilaiAkhlak >= 0 && data.nilaiAkhlak <= 100 &&
+             data.nilaiFashohah is int && data.nilaiFashohah >= 0 && data.nilaiFashohah <= 100 &&
+             data.nilaiPemahamanKitab is int && data.nilaiPemahamanKitab >= 0 && data.nilaiPemahamanKitab <= 100 &&
+             data.catatanUstadz is string && data.catatanUstadz.size() >= 1 && data.catatanUstadz.size() <= 500 &&
+             data.ustadzName is string && data.ustadzName.size() >= 2 && data.ustadzName.size() <= 80;
+    }
+
+    // User Workspace Root
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'madrasahName', 'seeded', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'madrasahName', 'seeded', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'madrasahName', 'seeded', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // 1. Santri Master Data
+      match /santri/{santriId} {
+        allow get, delete: if isValidId(santriId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(santriId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'nis', 'name', 'marhalah', 'kelas', 'waliName', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'nis', 'name', 'marhalah', 'kelas', 'waliName', 'waliPhone', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidSantri(incoming());
+
+        allow update: if isValidId(santriId) &&
+                         isOwner(userId) &&
+                         isValidSantri(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['nis', 'name', 'marhalah', 'kelas', 'waliName', 'waliPhone', 'updatedAt']);
+      }
+
+      // 2. Kurikulum Kitab Salafiyah
+      match /kitab/{kitabId} {
+        allow get, delete: if isValidId(kitabId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(kitabId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'fan', 'marhalah', 'semester', 'ustadzName', 'scheduleDay', 'scheduleTime', 'targetBab', 'completedBab', 'totalBab', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'fan', 'marhalah', 'semester', 'ustadzName', 'scheduleDay', 'scheduleTime', 'targetBab', 'completedBab', 'totalBab', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidKitab(incoming());
+
+        allow update: if isValidId(kitabId) &&
+                         isOwner(userId) &&
+                         isValidKitab(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['completedBab', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'fan', 'marhalah', 'semester', 'ustadzName', 'scheduleDay', 'scheduleTime', 'targetBab', 'completedBab', 'totalBab', 'updatedAt'])
+                         );
+      }
+
+      // 3. Presensi Santri & Asatidz
+      match /presensi/{presensiId} {
+        allow get, delete: if isValidId(presensiId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(presensiId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'santriId', 'santriName', 'marhalah', 'kitabTitle', 'dateKey', 'sessionLabel', 'status', 'ustadzName', 'notifiedWali', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'santriId', 'santriName', 'marhalah', 'kitabTitle', 'dateKey', 'sessionLabel', 'status', 'ustadzName', 'note', 'notifiedWali', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidPresensi(incoming());
+
+        allow update: if isValidId(presensiId) &&
+                         isOwner(userId) &&
+                         isValidPresensi(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'note', 'notifiedWali', 'updatedAt']);
+      }
+
+      // 4. Muhafadzoh (Hafalan Nadhom & Matan)
+      match /muhafadzoh/{recordId} {
+        allow get, delete: if isValidId(recordId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(recordId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'santriId', 'santriName', 'marhalah', 'kitabNadhom', 'baitStart', 'baitEnd', 'totalTargetBaits', 'fluency', 'ustadzName', 'dateKey', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'santriId', 'santriName', 'marhalah', 'kitabNadhom', 'baitStart', 'baitEnd', 'totalTargetBaits', 'fluency', 'ustadzName', 'notes', 'dateKey', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidMuhafadzoh(incoming());
+
+        allow update: if isValidId(recordId) &&
+                         isOwner(userId) &&
+                         isValidMuhafadzoh(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['baitStart', 'baitEnd', 'fluency', 'notes', 'updatedAt']);
+      }
+
+      // 5. Syahriyah (Keuangan & Administrasi)
+      match /syahriyah/{invoiceId} {
+        allow get, delete: if isValidId(invoiceId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(invoiceId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'santriId', 'santriName', 'marhalah', 'billingMonth', 'amountIdr', 'dueDate', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'santriId', 'santriName', 'marhalah', 'billingMonth', 'amountIdr', 'dueDate', 'status', 'paymentMethod', 'receiptNumber', 'paidAtLabel', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidSyahriyah(incoming());
+
+        allow update: if isValidId(invoiceId) &&
+                         isOwner(userId) &&
+                         isValidSyahriyah(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (
+                           isAdmin() ||
+                           (
+                             existing().status != 'LUNAS' &&
+                             (
+                               // Action 1: Wali Santri submits payment proof (QRIS / VA)
+                               (incoming().status == 'MENUNGGU_VERIFIKASI' &&
+                                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentMethod', 'paidAtLabel', 'updatedAt'])) ||
+                               // Action 2: Bendahara / Pengurus verifies or accepts cash payment -> LUNAS
+                               (incoming().status == 'LUNAS' &&
+                                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentMethod', 'receiptNumber', 'paidAtLabel', 'updatedAt']))
+                             )
+                           )
+                         );
+      }
+
+      // 6. Pengumuman Madrasah
+      match /pengumuman/{announcementId} {
+        allow get, delete: if isValidId(announcementId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(announcementId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'body', 'category', 'authorName', 'pinned', 'dateLabel', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'body', 'category', 'authorName', 'pinned', 'dateLabel', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidPengumuman(incoming());
+
+        allow update: if isValidId(announcementId) &&
+                         isOwner(userId) &&
+                         isValidPengumuman(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'pinned', 'updatedAt']);
+      }
+
+      // 7. Evaluasi / Rapor Santri
+      match /evaluasi/{evalId} {
+        allow get, delete: if isValidId(evalId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(evalId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'santriId', 'santriName', 'marhalah', 'semester', 'nilaiAkhlak', 'nilaiFashohah', 'nilaiPemahamanKitab', 'catatanUstadz', 'ustadzName', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'santriId', 'santriName', 'marhalah', 'semester', 'nilaiAkhlak', 'nilaiFashohah', 'nilaiPemahamanKitab', 'catatanUstadz', 'ustadzName', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidEvaluasi(incoming());
+
+        allow update: if isValidId(evalId) &&
+                         isOwner(userId) &&
+                         isValidEvaluasi(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['nilaiAkhlak', 'nilaiFashohah', 'nilaiPemahamanKitab', 'catatanUstadz', 'ustadzName', 'updatedAt']);
+      }
+    }
+  }
+}
